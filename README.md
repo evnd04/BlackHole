@@ -28,7 +28,4 @@ A lightweight **CPU-based black hole “visual simulation”** that ray-marches 
 - **X**: Zoom out
 - **ESC**: Quit
 
----
-
-## Project Structure
 
