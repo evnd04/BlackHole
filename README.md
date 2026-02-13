@@ -1,31 +1,74 @@
-# Black Hole Ray Tracer (CPU, C++ / SDL2)
+# blackhole_cpu — CPU Black Hole Ray Tracer (C++17 + SDL2)
 
-A lightweight **CPU-based black hole “visual simulation”** that ray-marches through a simple gravitational bending field to produce **gravitational lensing** and a stylized **accretion disk**. Designed to run smoothly on laptops (including Apple Silicon) with an adaptive quality mode for interaction.
+A CPU-based black hole renderer that simulates gravitational lensing by bending rays toward the origin and visualizes a glowing accretion disk with a starfield background.
+
+Built for laptops (including Apple Silicon) with performance-focused rendering and adaptive quality settings.
+
+---
+
+## Overview
+
+Each pixel represents a ray that marches through a simplified gravitational field.
+
+Ray behavior:
+
+- If the ray enters the event horizon radius (Rs) → it is captured (rendered black).
+- If the ray travels beyond a far radius (Rmax) → it escapes and samples the sky.
+- Otherwise:
+  - The ray direction is bent toward the origin using a Newton-like acceleration model.
+  - The ray marches forward.
+  - Accretion disk emission is accumulated when crossing the disk region.
+
+After marching, color is processed using:
+
+- Exposure
+- ACES tonemapping
+- Gamma correction (sRGB-style)
+
+The result is a stylized but physically-inspired black hole visualization.
+
+---
 
 ## Features
 
-- **CPU ray marcher** with gravitational bending (Newton-like approximation)
-- **Event horizon capture** (black interior)
-- **Accretion disk emission** (glowing ring)
-- **Starfield / sky background**
-- **Cinematic color pipeline**
-  - Exposure control
-  - ACES tonemapping
-  - sRGB gamma
-- **Performance-focused rendering**
-  - Persistent **thread pool** (no thread creation every frame)
-  - Tile-based parallelism
-  - Adaptive quality: **FAST** while interacting, **QUALITY** while idle
-  - Render-rate cap while interacting (prevents trackpad input spam)
-- **FPS counter** displayed in the window title
+- CPU ray marching (no GPU required)
+- Gravitational lensing simulation
+- Accretion disk emission
+- Starfield background
+- Exposure + ACES tonemap + gamma pipeline
+- Tile-based multithreading
+- Persistent thread pool (no thread spawning per frame)
+- Adaptive quality:
+  - FAST while interacting
+  - QUALITY when idle
+- Render-rate cap during interaction
+- FPS counter in window title
 
 ---
 
 ## Controls
 
-- **Left Mouse Drag**: Orbit camera
-- **Z**: Zoom in
-- **X**: Zoom out
-- **ESC**: Quit
+Left Mouse Drag — Orbit camera  
+Z — Zoom in  
+X — Zoom out  
+ESC — Quit  
 
+---
 
+## Requirements
+
+- C++17 compatible compiler
+- CMake
+- SDL2
+- (Recommended) pkg-config
+
+---
+## Build & Run
+
+From the project root (where `CMakeLists.txt` is):
+
+```bash
+rm -rf build
+cmake -B build -S .
+cmake --build build -j
+./build/blackhole_cpu
