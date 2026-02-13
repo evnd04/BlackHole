@@ -58,7 +58,7 @@ static Vec3 traceOne(
 
     Vec3 nextPos = pos + dir * s.ds;
 
-    col += scene.disk.sampleSegment(pos, nextPos);
+    col += scene.disk.sampleSegment(pos, nextPos, dir);
 
     pos = nextPos;
   }

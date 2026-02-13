@@ -177,6 +177,30 @@ src/app/main.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/blackhole_cpu.dir/build.make CMakeFiles/blackhole_cpu.dir/src/app/main.cpp.s
 .PHONY : src/app/main.cpp.s
 
+src/physics/AccretionDisk.o: src/physics/AccretionDisk.cpp.o
+.PHONY : src/physics/AccretionDisk.o
+
+# target to build an object file
+src/physics/AccretionDisk.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/blackhole_cpu.dir/build.make CMakeFiles/blackhole_cpu.dir/src/physics/AccretionDisk.cpp.o
+.PHONY : src/physics/AccretionDisk.cpp.o
+
+src/physics/AccretionDisk.i: src/physics/AccretionDisk.cpp.i
+.PHONY : src/physics/AccretionDisk.i
+
+# target to preprocess a source file
+src/physics/AccretionDisk.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/blackhole_cpu.dir/build.make CMakeFiles/blackhole_cpu.dir/src/physics/AccretionDisk.cpp.i
+.PHONY : src/physics/AccretionDisk.cpp.i
+
+src/physics/AccretionDisk.s: src/physics/AccretionDisk.cpp.s
+.PHONY : src/physics/AccretionDisk.s
+
+# target to generate assembly for a file
+src/physics/AccretionDisk.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/blackhole_cpu.dir/build.make CMakeFiles/blackhole_cpu.dir/src/physics/AccretionDisk.cpp.s
+.PHONY : src/physics/AccretionDisk.cpp.s
+
 src/ray/RayTracer.o: src/ray/RayTracer.cpp.o
 .PHONY : src/ray/RayTracer.o
 
@@ -240,6 +264,9 @@ help:
 	@echo "... src/app/main.o"
 	@echo "... src/app/main.i"
 	@echo "... src/app/main.s"
+	@echo "... src/physics/AccretionDisk.o"
+	@echo "... src/physics/AccretionDisk.i"
+	@echo "... src/physics/AccretionDisk.s"
 	@echo "... src/ray/RayTracer.o"
 	@echo "... src/ray/RayTracer.i"
 	@echo "... src/ray/RayTracer.s"

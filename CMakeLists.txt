@@ -12,6 +12,7 @@ add_executable(blackhole_cpu
   src/app/Camera.cpp
   src/ray/RayTracer.cpp
   src/render/SDLRenderer.cpp
+  src/physics/AccretionDisk.cpp
 )
 
 target_include_directories(blackhole_cpu PRIVATE

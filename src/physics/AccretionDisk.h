@@ -2,54 +2,43 @@
 #include "math/Vec3.h"
 
 /**
- * Simple accretion disk model:
- * - Disk is a plane y = yPlane
- * - It emits light in a ring between innerR and outerR
- * - Emission is stronger near the innerR
+ * Accretion disk parameters (stylized).
+ * Disk lies on the plane y = 0 and rotates around +Y axis.
  */
-struct DiskParams {
-  float yPlane = -0.5f;    // height of the disk plane
-  float innerR = 3.0f;     // inner radius of the emitting ring
-  float outerR = 6.0f;     // outer radius of the emitting ring
-  float intensity = 0.9f;
+struct AccretionDiskParams {
   bool enabled = true;
+
+  float innerR = 2.2f;
+  float outerR = 11.0f;
+  float intensity = 1.6f;
+
+  // Doppler / beaming controls (more realistic look)
+  bool dopplerEnabled = true;
+  float beta = 0.5f; // fraction of speed of light; try 0.35–0.60
 };
 
-struct AccretionDisk {
-    DiskParams p;
+/**
+ * AccretionDisk: purely shading/emission logic for a thin disk.
+ */
+class AccretionDisk {
+public:
+  AccretionDiskParams p;
 
-    /**
-    * sampleSegment(pos, posNext):
-    * If the segment crosses the disk plane, compute intersection point.
-    * If intersection radius is inside ring, return additive RGB emission.
-    *
-    * Returns: Vec3(r,g,b) additive color.
-    */
+  /**
+   * Sample emission for a ray segment [p0 -> p1].
+   * If the segment crosses the disk plane (y=0) inside the ring,
+   * returns an emissive color contribution.
+   *
+   * viewDir is the current ray direction (from camera into the scene).
+   * We use it for Doppler shift (observer direction is -viewDir).
+   */
+  Vec3 sampleSegment(const Vec3& p0, const Vec3& p1, const Vec3& viewDir) const;
 
-    Vec3 sampleSegment(const Vec3& pos, const Vec3& posNext) const {
-        if(!p.enabled) return {0,0,0};
+private:
+  static float saturate(float x) { return x < 0.f ? 0.f : (x > 1.f ? 1.f : x); }
+  static float lerp(float a, float b, float t) { return a + (b - a) * t; }
 
-        float y0 = pos.y - p.yPlane;
-        float y1 = posNext.y - p.yPlane;
-
-        //Segment endpoints on same side => no crossing
-        if((y0 > 0 && y1 > 0) || (y0 < 0 && y1 < 0)) return {0,0,0};
-
-        //Solve for interpolation fraction t where y(t) = 0 (plane)
-        float t = y0/(y0-y1 + 1e-12f); //add small epsilon to avoid div-by-zero
-        if(t < 0.0f || t > 1.0f) return {0,0,0}; //should not happen due to earlier test
-
-        Vec3 hit = pos + (posNext - pos) * t;
-
-        //radial distance in disk plane
-        float rh = std::sqrt(hit.x * hit.x + hit.z * hit.z);
-        if(rh < p.innerR || rh > p.outerR) return {0,0,0};
-
-        //radial fall off: brighter near innerR
-        float radial = 1.0f - (rh - p.innerR) / (p.outerR - p.innerR);
-        float glow = p.intensity * radial * radial; //quadratic falloff
-
-        //warm color
-        return {glow * 1.0f, glow * 0.6f, glow * 0.2f};
-    }
+  static Vec3 lerp(const Vec3& a, const Vec3& b, float t) {
+    return Vec3{ lerp(a.x,b.x,t), lerp(a.y,b.y,t), lerp(a.z,b.z,t) };
+  }
 };

@@ -3,6 +3,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/blackhole_cpu.dir/src/app/Camera.cpp.o.d"
   "CMakeFiles/blackhole_cpu.dir/src/app/main.cpp.o"
   "CMakeFiles/blackhole_cpu.dir/src/app/main.cpp.o.d"
+  "CMakeFiles/blackhole_cpu.dir/src/physics/AccretionDisk.cpp.o"
+  "CMakeFiles/blackhole_cpu.dir/src/physics/AccretionDisk.cpp.o.d"
   "CMakeFiles/blackhole_cpu.dir/src/ray/RayTracer.cpp.o"
   "CMakeFiles/blackhole_cpu.dir/src/ray/RayTracer.cpp.o.d"
   "CMakeFiles/blackhole_cpu.dir/src/render/SDLRenderer.cpp.o"
