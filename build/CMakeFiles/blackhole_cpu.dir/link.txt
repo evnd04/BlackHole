@@ -1,0 +1,1 @@
+/usr/bin/c++  -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/blackhole_cpu.dir/src/app/main.cpp.o CMakeFiles/blackhole_cpu.dir/src/app/Camera.cpp.o CMakeFiles/blackhole_cpu.dir/src/ray/RayTracer.cpp.o CMakeFiles/blackhole_cpu.dir/src/render/SDLRenderer.cpp.o -o blackhole_cpu   -L/opt/homebrew/lib  -Wl,-rpath,/opt/homebrew/lib -lSDL2

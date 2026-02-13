@@ -1,0 +1,3 @@
+/Users/evandledif/Documents/Projects/blackhole_render_engine/blackhole_cpu/build/CMakeFiles/blackhole_cpu.dir
+/Users/evandledif/Documents/Projects/blackhole_render_engine/blackhole_cpu/build/CMakeFiles/edit_cache.dir
+/Users/evandledif/Documents/Projects/blackhole_render_engine/blackhole_cpu/build/CMakeFiles/rebuild_cache.dir
