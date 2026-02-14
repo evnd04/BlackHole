@@ -2,7 +2,7 @@
 #include <cmath>
 #include <algorithm>
 
-Vec3 AccretionDisk::sampleSegment(const Vec3& p0, const Vec3& p1, const Vec3& viewDir) const {
+Vec3 AccretionDisk::sampleSegment(const Vec3& p0, const Vec3& p1, const Vec3& viewDir, float timeSec) const {
   if (!p.enabled) return Vec3{0,0,0};
 
   // Check if segment crosses plane y = 0
@@ -49,6 +49,23 @@ Vec3 AccretionDisk::sampleSegment(const Vec3& p0, const Vec3& p1, const Vec3& vi
   if (u > 1.f - edge) edgeSoft = std::clamp((1.f - u) / edge, 0.f, 1.f);
 
   Vec3 col = base * (p.intensity * (0.25f + 0.75f * falloff) * edgeSoft);
+
+  // Animated turbulence
+  if(p.turbulenceEnabled) {
+    float ang = std::atan2(hit.z, hit.x);
+    float rr = (r - p.innerR) / std::max(1e-6f, p.outerR - p.innerR); // 0 to 1 across ring
+
+    float n = hashNoise(rr * p.turbFreqR, ang * p.turbFreqA, timeSec * p.turbSpeed);
+
+    float wave = 
+      std::sin(rr * p.turbFreqR + timeSec * p.turbSpeed) *
+      std::sin(ang * p.turbFreqA + timeSec * (p.turbSpeed * 1.3f) + n * 6.28318f);
+
+    float turb = 1.0f + p.turbStrength * (0.35f * wave + 0.65f * (n - 0.5f));
+    turb = std::clamp(turb, 0.4f, 2.2f); // Clamp to keep it visually stable
+    
+    col *= turb;
+  }
 
   // -------- Doppler shift + relativistic beaming --------
   if (p.dopplerEnabled) {

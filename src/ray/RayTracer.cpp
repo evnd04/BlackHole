@@ -33,6 +33,16 @@ static Vec3 tonemapAndGamma(Vec3 c){
   return c;
 }
 
+static inline float clampf(float x, float a, float b){
+  return (x < a) ? a : (x > b ? b : x);
+}
+
+static inline float hashNoise(float x, float y, float z){
+  // Simple 3D noise based on sine and fract
+  float n = std::sin(x * 12.9898f + y * 78.233f + z * 37.719f) * 43758.5453f;
+  return n - std::floor(n);
+}
+
 // --------- Per-ray tracing ---------
 static Vec3 traceOne(
   const Ray& ray,
@@ -58,7 +68,35 @@ static Vec3 traceOne(
 
     Vec3 nextPos = pos + dir * s.ds;
 
-    col += scene.disk.sampleSegment(pos, nextPos, dir);
+    //Volumetric dust
+    if(s.hazeEnabled && scene.disk.p.enabled){
+      float planeDist = std::fabs(pos.y);
+      if (planeDist < s.hazeThickness) {
+        float r = std::sqrt(pos.x*pos.x + pos.z*pos.z);
+
+        float inner = scene.disk.p.innerR * 0.85f;
+        float outer = scene.disk.p.outerR * 1.25f;
+
+        if (r > inner && r < outer) {
+          float d = 1.0f - (planeDist / s.hazeThickness);
+          d = clampf(d, 0.0f, 1.0f);
+
+          float density = d*d;
+
+          float ang = std::atan2(pos.z, pos.x);
+          float rr  = (r - inner) / std::max(1e-6f, (outer - inner));
+          float n   = hashNoise(rr*17.0f, ang*2.5f, timeSec*0.7f);
+          float wave = 0.5f + 0.5f*std::sin(ang*6.0f + timeSec*1.3f + n*6.28318f);
+
+          float hazeTurb = 0.65f + 0.35f * wave;
+
+          Vec3 hazeCol{1.10f, 0.75f, 0.35f};
+          col += hazeCol * (s.hazeStrength * density * hazeTurb * s.ds);
+        }
+      }
+    }
+
+    col += scene.disk.sampleSegment(pos, nextPos, dir, timeSec);
 
     pos = nextPos;
   }
@@ -163,26 +201,84 @@ void RayTracer::render(
 ){
   outARGB.resize((size_t)w * (size_t)h);
 
-  {
-    std::lock_guard<std::mutex> lock(mtx_);
-    out_ = &outARGB;
-    w_ = w; h_ = h;
-    scene_ = &scene;
-    cam_ = &cam;
-    settings_ = &settings;
-    timeSec_ = timeSec;
+  // Tile-based parallelism reduces contention and improves cache behavior
+  const int tile = 16;
+  const int tilesX = (w + tile - 1) / tile;
+  const int tilesY = (h + tile - 1) / tile;
 
-    tilesX_ = (w + TILE - 1) / TILE;
-    tilesY_ = (h + TILE - 1) / TILE;
-    totalTiles_ = tilesX_ * tilesY_;
+  int threads = (int)std::thread::hardware_concurrency();
+  if (threads <= 0) threads = 8;
 
-    nextTile_.store(0);
-    tilesDone_.store(0);
-    hasJob_ = true;
-  }
+  std::atomic<int> nextTile(0);
+  const int totalTiles = tilesX * tilesY;
 
-  cvStart_.notify_all();
+  auto worker = [&](){
+    while (true){
+      int t = nextTile.fetch_add(1);
+      if (t >= totalTiles) break;
 
-  std::unique_lock<std::mutex> lock(mtx_);
-  cvDone_.wait(lock, [&]{ return !hasJob_; });
+      int ty = t / tilesX;
+      int tx = t % tilesX;
+
+      int x0 = tx * tile;
+      int y0 = ty * tile;
+      int x1 = std::min(x0 + tile, w);
+      int y1 = std::min(y0 + tile, h);
+
+      for (int y = y0; y < y1; y++){
+        for (int x = x0; x < x1; x++){
+
+          // ---- 2x2 Jitter Anti-Aliasing (optional) ----
+          // Use settings.aaSamples = 4 for AA, otherwise 1.
+          const float jit[4][2] = {
+            {0.25f, 0.25f},
+            {0.75f, 0.25f},
+            {0.25f, 0.75f},
+            {0.75f, 0.75f}
+          };
+
+          int samples = (settings.aaSamples == 4) ? 4 : 1;
+          Vec3 sum{0,0,0};
+
+          for (int si = 0; si < samples; si++){
+            float px = (float)x + jit[si][0];
+            float py = (float)y + jit[si][1];
+
+            // aspect-correct NDC: divide by h (not w)
+            float ndcX = (px - 0.5f*w) / (float)h;
+            float ndcY = (py - 0.5f*h) / (float)h;
+
+            // Build ray direction from camera basis
+            Vec3 rd = normalize(
+              cam.forward +
+              cam.right * (ndcX * cam.tanHalfFovY) +
+              cam.up    * (ndcY * cam.tanHalfFovY)
+            );
+
+            Ray r{cam.pos, rd};
+            Vec3 c = traceOne(r, scene, settings, timeSec);
+
+            // Simple vignette to center the image visually
+            if (settings.vignette){
+              float v = 1.0f - std::min(1.0f, (ndcX*ndcX + ndcY*ndcY) * 0.9f);
+              c *= (0.2f + 0.8f * v);
+            }
+
+            sum += c;
+          }
+
+          Vec3 c = sum * (1.0f / (float)samples);
+
+          outARGB[(size_t)y * (size_t)w + (size_t)x] = packRGB(c.x, c.y, c.z);
+        }
+      }
+    }
+  };
+
+  // Create a simple thread pool each frame (good enough for this project).
+  // Later: keep a persistent pool to reduce overhead.
+  std::vector<std::thread> pool;
+  pool.reserve((size_t)threads);
+  for (int i=0; i<threads; i++) pool.emplace_back(worker);
+  for (auto& th : pool) th.join();
 }

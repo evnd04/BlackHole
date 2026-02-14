@@ -15,6 +15,14 @@ struct TraceSettings {
   int steps = 140;      // lowered default for speed
   float ds = 0.18f;     // increased default for speed
   bool vignette = true;
+
+  //Anti-aliasing: 1 = none, 2 = 2x2 jitter, 4 = 4x4 jitter (slow!)
+  int aaSamples = 1;
+
+  //Volumetric haze
+  bool hazeEnabled = true;
+  float hazeThickness = 0.18f;
+  float hazeStrength = 0.22f;
 };
 
 // Camera basis for ray generation

@@ -36,11 +36,16 @@ int main(int argc, char** argv) {
     quality.steps    = 170;   // was 220
     quality.ds       = 0.14f; // was 0.12
     quality.vignette = true;
+    quality.aaSamples = 4;
+    quality.hazeEnabled = true;
+    quality.hazeStrength = 0.22f;
 
     // FAST while interacting (much cheaper)
     TraceSettings fast = quality;
     fast.steps = 90;
     fast.ds    = 0.20f;
+    fast.aaSamples = 1;
+    fast.hazeStrength = 0.14f;
 
     Camera cam;
     cam.zoomSpeed = 1.8f;
